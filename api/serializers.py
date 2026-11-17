@@ -9,7 +9,7 @@ from .models import (Autor, Categoria, Cliente, DetallePedido, Editorial, Invent
                      Pedido, Producto, Resena, UsuarioCustom)
 
 
-# --- CATÁLOGO ---
+# Catálogo
 class CategoriaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Categoria
@@ -34,9 +34,9 @@ class InventarioSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-# --- PRODUCTO ---
+# Producto
 class ProductoSerializer(serializers.ModelSerializer):
-    # Serializador plano para POST/PUT/PATCH/GET(id)
+    # Versión plana (con ids), para crear, editar y ver un solo producto
     class Meta:
         model = Producto
         fields = '__all__'
@@ -48,7 +48,7 @@ class ProductoSerializer(serializers.ModelSerializer):
 
 
 class ProductoListSerializer(serializers.ModelSerializer):
-    # Serializador anidado exclusivo para GET ALL (list)
+    # Versión anidada, solo para el listado
     categoria = CategoriaSerializer(read_only=True)
     editorial = EditorialSerializer(read_only=True)
     autores = AutorSerializer(many=True, read_only=True)
@@ -64,16 +64,16 @@ class ProductoListSerializer(serializers.ModelSerializer):
         return inventario.cantidad_disponible if inventario else None
 
 
-# --- CLIENTE ---
+# Cliente
 class ClienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cliente
         fields = '__all__'
-        # Si no se envía, se toma el usuario autenticado
+        # Si no viene el usuario, la vista usa el que está logueado
         extra_kwargs = {'usuario': {'required': False}}
 
 
-# --- PEDIDO ---
+# Pedido
 class DetallePedidoSerializer(serializers.ModelSerializer):
     class Meta:
         model = DetallePedido
@@ -104,7 +104,7 @@ class DetallePedidoSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         producto = validated_data['producto']
-        # El precio lo define el sistema (no el cliente) y queda "congelado" en el detalle
+        # El precio se toma del producto en este momento, así si después cambia no afecta pedidos viejos
         validated_data['precio_unitario'] = producto.precio
         detalle = super().create(validated_data)
         Inventario.objects.filter(producto=producto).update(
@@ -115,17 +115,17 @@ class DetallePedidoSerializer(serializers.ModelSerializer):
 
 
 class PedidoSerializer(serializers.ModelSerializer):
-    # Serializador plano
+    # Versión plana del pedido
     class Meta:
         model = Pedido
         fields = '__all__'
-        # El estado y el total los maneja el sistema (acciones y detalles), no el cliente
+        # El estado y el total no se mandan desde afuera: los calcula el sistema
         read_only_fields = ('estado', 'total', 'fecha_creacion')
         extra_kwargs = {'cliente': {'required': False}}
 
 
 class PedidoListSerializer(serializers.ModelSerializer):
-    # Serializador anidado exclusivo para GET ALL (list)
+    # Versión anidada, solo para el listado
     cliente = ClienteSerializer(read_only=True)
     detalles = DetallePedidoSerializer(many=True, read_only=True)
 
@@ -134,7 +134,7 @@ class PedidoListSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-# --- RESEÑA ---
+# Reseña
 class ResenaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Resena
@@ -142,7 +142,7 @@ class ResenaSerializer(serializers.ModelSerializer):
         read_only_fields = ('cliente',)
 
 
-# --- AUTENTICACIÓN ---
+# Registro y usuario
 class RegistroSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, style={'input_type': 'password'})
 

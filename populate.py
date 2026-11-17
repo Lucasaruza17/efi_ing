@@ -10,11 +10,11 @@ import os
 
 import django
 
-# Configurar el entorno de Django
+# Hay que configurar Django antes de importar los modelos
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
 django.setup()
 
-from api.models import (Autor, Categoria, Cliente, DetallePedido, Editorial, 
+from api.models import (Autor, Categoria, Cliente, DetallePedido, Editorial,
                         Inventario, Pedido, Producto, Resena, UsuarioCustom)
 
 
@@ -38,7 +38,7 @@ def poblar():
     aut_miura, _ = Autor.objects.get_or_create(nombre="Kentaro Miura", defaults={"biografia": "Mangaka creador de Berserk."})
     aut_toriyama, _ = Autor.objects.get_or_create(nombre="Akira Toriyama", defaults={"biografia": "Mangaka creador de Dragon Ball."})
 
-    # Portadas por ISBN (links directos a la imagen; se pueden cambiar después desde el panel de gestión)
+    # Portadas por ISBN (links a la imagen, se pueden cambiar después desde el panel)
     portadas = {
         "978-84-1101-000-1": "https://images.cdn2.buscalibre.com/fit-in/660x660/8f/cf/8fcf42db98b8e2741cb4c2c2848d353f.jpg",
         "978-84-1101-000-2": "https://images.cdn3.buscalibre.com/fit-in/660x660/b1/0c/b10c11bb8e79371aca5501de04da669f.jpg",
@@ -66,7 +66,7 @@ def poblar():
         if creado:
             producto.autores.add(autor)
             Inventario.objects.create(producto=producto, cantidad_disponible=stock, pasillo=pasillo)
-        # También completa la portada en productos que ya existían, pero sin pisar una que se haya cargado a mano.
+        # Si el producto ya existía, solo completa la portada cuando está vacía
         if not producto.imagen_url and isbn in portadas:
             producto.imagen_url = portadas[isbn]
             producto.save(update_fields=["imagen_url"])

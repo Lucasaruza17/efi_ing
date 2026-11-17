@@ -54,7 +54,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'rest_framework.authtoken', # Para autenticación por tokens
+    'rest_framework.authtoken',  # autenticación por token
     'corsheaders',
     'django_filters',
     'drf_spectacular',
@@ -62,7 +62,7 @@ INSTALLED_APPS = [
     'drf_spectacular_sidecar',
 ]
 
-# Especificar el modelo de usuario personalizado ANTES de la primera migración
+# El usuario personalizado se define antes de la primera migración
 AUTH_USER_MODEL = 'api.UsuarioCustom'
 
 MIDDLEWARE = [
@@ -176,7 +176,7 @@ CORS_ALLOWED_ORIGINS = [
 # Opcional: permitir también los deploys de vista previa de Vercel
 CORS_ALLOWED_ORIGIN_REGEXES = [r.strip() for r in (os.getenv('CORS_ORIGIN_REGEX') or '').split(',') if r.strip()]
 
-# Configuración de Django Rest Framework
+# Django REST Framework: auth por token y sesión, paginación de 10 y filtros/búsqueda/orden
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.TokenAuthentication',
@@ -195,7 +195,7 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
-# Configuración de drf-spectacular (Swagger/Redoc)
+# drf-spectacular (Swagger y Redoc)
 SPECTACULAR_SETTINGS = {
     'TITLE': 'La Frikicueva API',
     'DESCRIPTION': 'API REST para la tienda de Cómics, Mangas y Libros de fantasía. '

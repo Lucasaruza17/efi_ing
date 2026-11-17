@@ -63,7 +63,7 @@ uv run python populate.py
 uv run python manage.py runserver
 ```
 
-Las variables de entorno son opcionales (hay valores por defecto para desarrollo). Ver `.env.example`.
+Las variables de entorno son opcionales en desarrollo: `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` y `DATABASE_URL` (si no se define, usa SQLite).
 
 ### Accesos del sistema
 | Qué | URL |

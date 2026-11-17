@@ -23,13 +23,13 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
 
-    # Login/logout por sesión para la API navegable
+    # Login y logout por sesión para la API navegable
     path('api-auth/', include('rest_framework.urls')),
-    
-    # Vista de Bienvenida nativa de Django
+
+    # Página de bienvenida (template)
     path('', TemplateView.as_view(template_name="index.html"), name='home'),
-    
-    # API (Swagger y Redoc)
+
+    # Documentación de la API
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/docs/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),

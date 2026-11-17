@@ -52,7 +52,7 @@ def _cliente_de(user):
     return cliente
 
 
-# ---------------------------------------------------------------- Catálogo (lectura pública, escritura staff)
+# Catálogo: cualquiera puede leer, solo el staff puede escribir
 class CategoriaViewSet(BorradoProtegidoMixin, viewsets.ModelViewSet):
     queryset = Categoria.objects.all()
     serializer_class = CategoriaSerializer
@@ -84,12 +84,13 @@ class ProductoViewSet(BorradoProtegidoMixin, viewsets.ModelViewSet):
     ordering_fields = ['precio', 'titulo']
 
     def get_serializer_class(self):
-        # Datos anidados SOLO en el listado general (get all)
+        # En el list se usa el serializer con categoría, editorial y autores anidados;
+        # para el resto de las acciones alcanza con el serializer plano (ids)
         if self.action == 'list':
             return ProductoListSerializer
         return ProductoSerializer
 
-    # Función personalizada 1
+    # Acción extra: /api/productos/economicos/ (filtra por precio y reutiliza la paginación)
     @extend_schema(responses=ProductoSerializer(many=True))
     @action(detail=False, methods=['get'])
     def economicos(self, request):
@@ -99,7 +100,7 @@ class ProductoViewSet(BorradoProtegidoMixin, viewsets.ModelViewSet):
         serializer = ProductoSerializer(page, many=True)
         return self.get_paginated_response(serializer.data)
 
-    # Función personalizada 2
+    # Acción de detalle: /api/productos/<id>/resenas/
     @extend_schema(responses=ResenaSerializer(many=True))
     @action(detail=True, methods=['get'])
     def resenas(self, request, pk=None):
@@ -118,7 +119,7 @@ class InventarioViewSet(viewsets.ModelViewSet):
     search_fields = ['producto__titulo', 'pasillo']
     ordering_fields = ['cantidad_disponible']
 
-    # Función personalizada 3
+    # Acción extra para que el staff sepa qué reponer: /api/inventario/bajo_stock/?limite=5
     @extend_schema(
         parameters=[OpenApiParameter('limite', int, description='Stock máximo a considerar (por defecto 5)')],
         responses=InventarioSerializer(many=True),
@@ -135,7 +136,7 @@ class InventarioViewSet(viewsets.ModelViewSet):
         return self.get_paginated_response(InventarioSerializer(page, many=True).data)
 
 
-# ---------------------------------------------------------------- Clientes y pedidos (cada uno ve lo suyo)
+# Clientes y pedidos: cada usuario ve solamente lo suyo
 class ClienteViewSet(SoloLoPropioMixin, viewsets.ModelViewSet):
     queryset = Cliente.objects.select_related('usuario')
     serializer_class = ClienteSerializer
@@ -172,7 +173,7 @@ class PedidoViewSet(SoloLoPropioMixin, viewsets.ModelViewSet):
     ordering_fields = ['fecha_creacion', 'total']
 
     def get_serializer_class(self):
-        # Datos anidados SOLO en el listado general (get all)
+        # Igual que en productos: el cliente y los detalles solo vienen anidados en el list
         if self.action == 'list':
             return PedidoListSerializer
         return PedidoSerializer
@@ -195,7 +196,7 @@ class PedidoViewSet(SoloLoPropioMixin, viewsets.ModelViewSet):
             raise PermissionDenied('Para anular un pedido usá la acción "cancelar".')
         instance.delete()
 
-    # Función personalizada 4
+    # Cancelar no borra el pedido, lo pasa a estado 'C' y devuelve el stock (ver Pedido.cancelar)
     @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
     @action(detail=True, methods=['post'])
     def cancelar(self, request, pk=None):
@@ -209,7 +210,7 @@ class PedidoViewSet(SoloLoPropioMixin, viewsets.ModelViewSet):
         pedido.cancelar()
         return Response({'detail': 'Pedido cancelado con éxito', 'estado': pedido.estado})
 
-    # Función personalizada 5
+    # Solo el staff puede marcar un pedido como enviado
     @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAdminUser])
     def enviar(self, request, pk=None):
@@ -259,11 +260,11 @@ class ResenaViewSet(viewsets.ModelViewSet):
         serializer.save(cliente=cliente)
 
     def perform_update(self, serializer):
-        # No se puede mover una reseña a otro producto
+        # Una reseña no se puede pasar a otro producto al editarla
         serializer.save(producto=serializer.instance.producto)
 
 
-# ---------------------------------------------------------------- Autenticación por token
+# Autenticación por token
 class RegistroView(generics.CreateAPIView):
     """Crea un usuario nuevo y devuelve su token."""
     serializer_class = RegistroSerializer
@@ -289,7 +290,7 @@ class LogoutView(APIView):
 
 
 class LoginView(ObtainAuthToken):
-    """Devuelve el token (clave `token`, igual que antes) y los datos básicos del usuario."""
+    """Login por token: devuelve el token y los datos básicos del usuario."""
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def post(self, request, *args, **kwargs):
